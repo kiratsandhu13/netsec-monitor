@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: netsec, POSTGRES_PASSWORD: netsec, POSTGRES_DB: netsec }
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U netsec"], interval: 3s, retries: 20 }
+    ports: ["5432:5432"]
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://netsec:netsec@db:5432/netsec
+      CORS_ORIGINS: http://localhost:5173
+    depends_on: { db: { condition: service_healthy } }
+    ports: ["8000:8000"]
+  web:
+    build: ./frontend
+    environment: { API_URL: http://api:8000 }
+    depends_on: [api]
+    ports: ["5173:5173"]
+volumes:
+  pgdata:
